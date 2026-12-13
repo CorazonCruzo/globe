@@ -1,6 +1,13 @@
 import {describe, expect, it, vi} from 'vitest';
-import {render} from '@testing-library/react';
+import {fireEvent, render} from '@testing-library/react';
 import {CountryInfo} from './CountryInfo.tsx';
+
+const clearSelection = vi.fn();
+vi.mock('../hooks/useGlobeContext.ts', () => ({
+  useGlobeContext: () => ({
+    ctx: {modules: {countryState: {select: clearSelection}}},
+  }),
+}));
 
 vi.mock('../hooks/useCountryState.ts', () => ({
   useCountryState: vi.fn(() => ({selectedCode: null, hoveredCode: null})),
@@ -48,7 +55,7 @@ describe('CountryInfo', () => {
       ],
     } as unknown as ReturnType<typeof useCountries>);
 
-    const {getByText} = render(<CountryInfo />);
+    const {getByText, getByRole} = render(<CountryInfo />);
     expect(getByText('France')).toBeInTheDocument();
     expect(getByText('French Republic')).toBeInTheDocument();
     expect(getByText('Paris')).toBeInTheDocument();
@@ -56,5 +63,7 @@ describe('CountryInfo', () => {
     expect(getByText('Western Europe')).toBeInTheDocument();
     expect(getByText('67.4M')).toBeInTheDocument();
     expect(getByText('French')).toBeInTheDocument();
+    fireEvent.click(getByRole('button', {name: 'Close country details'}));
+    expect(clearSelection).toHaveBeenCalledWith(null);
   });
 });

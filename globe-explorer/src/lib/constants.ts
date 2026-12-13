@@ -5,9 +5,12 @@ export const COUNTRY_RADIUS = GLOBE_RADIUS + COUNTRY_OFFSET;
 export const DEG2RAD = Math.PI / 180;
 export const RAD2DEG = 180 / Math.PI;
 
-export const CAMERA_INITIAL_DISTANCE = 15;
-export const CAMERA_MIN_DISTANCE = GLOBE_RADIUS + 1.5;
-export const CAMERA_MAX_DISTANCE = 30;
+// A long lens keeps the projected continents close to the orthographic
+// portfolio view while retaining camera-controls dolly and ray picking.
+export const CAMERA_FOV = 6;
+export const CAMERA_INITIAL_DISTANCE = 120;
+export const CAMERA_MIN_DISTANCE = 36;
+export const CAMERA_MAX_DISTANCE = 320;
 export const CAMERA_MIN_POLAR = 0.05;
 export const CAMERA_MAX_POLAR = Math.PI - 0.05;
 

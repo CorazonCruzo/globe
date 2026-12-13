@@ -6,7 +6,8 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 import {CoreContext, addFeature} from '@vladkrutenyuk/three-kvy-core';
-import {CAMERA_INITIAL_DISTANCE} from '../lib/constants.ts';
+import {CAMERA_FOV, CAMERA_INITIAL_DISTANCE} from '../lib/constants.ts';
+import {LandDotsFeature} from './features/LandDotsFeature.ts';
 import {CameraModule} from './modules/CameraModule.ts';
 import {TweenModule} from './modules/TweenModule.ts';
 import {RaycastModule} from './modules/RaycastModule.ts';
@@ -26,8 +27,8 @@ import type {Country} from '../types/country.ts';
 export type {GlobeModules} from './types.ts';
 
 const SCENE_BG = {
-  dark: new Color(0x0f172a),
-  light: new Color(0x1a2744),
+  dark: new Color(0x070b18),
+  light: new Color(0x18284a),
 };
 
 /** Set scene background based on UI theme. Keeps Three.js Color logic in 3D layer. */
@@ -48,6 +49,7 @@ export async function createGlobeContext(
 ): Promise<GlobeContextResult> {
   // Create renderer with WebGPU (auto-fallback to WebGL2)
   const renderer = new WebGPURenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   await renderer.init();
 
   // Log actual backend
@@ -59,7 +61,7 @@ export async function createGlobeContext(
   }
 
   // Camera
-  const camera = new PerspectiveCamera(50, 1, 0.1, 100);
+  const camera = new PerspectiveCamera(CAMERA_FOV, 1, 1, 420);
   camera.position.set(0, 0, CAMERA_INITIAL_DISTANCE);
 
   // Scene
@@ -87,6 +89,7 @@ export async function createGlobeContext(
   addFeature(globeRoot, StarfieldFeature);
   addFeature(globeRoot, GlobeFeature);
   addFeature(globeRoot, AtmosphereFeature);
+  addFeature(globeRoot, LandDotsFeature);
   const countriesFeature = addFeature(globeRoot, CountriesFeature);
 
   // Mount and run
@@ -126,6 +129,6 @@ export function loadCountryData(
   countriesFeature.setIsoMap(isoMap);
   countriesFeature.buildCountries();
 
-  // Add point markers for countries without polygon geometry
+  // Show the selected location even if it has no polygon geometry
   countriesFeature.buildMarkers(countryState.countryData);
 }

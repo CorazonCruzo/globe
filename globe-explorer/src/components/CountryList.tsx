@@ -129,7 +129,10 @@ export function CountryList() {
           )}
         </div>
       </div>
-      <div ref={listRef} className="overflow-y-auto">
+      <div
+        ref={listRef}
+        className="panel-scroll overflow-y-auto overscroll-contain rounded-b-[inherit]"
+      >
         {filtered.map((country) => (
           <CountryListItem
             key={country.cca3}

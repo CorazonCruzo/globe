@@ -34,6 +34,12 @@ export function getFitDistanceForViewport(
   return Math.max(CAMERA_INITIAL_DISTANCE, fitDistance);
 }
 
+/** Keep the camera on the shortest arc when crossing the date line. */
+export function nearestAzimuth(current: number, target: number) {
+  const turn = 2 * Math.PI;
+  return target - turn * Math.round((target - current) / turn);
+}
+
 export class CameraModule extends CoreContextModule<
   string | symbol,
   GlobeModules
@@ -81,7 +87,8 @@ export class CameraModule extends CoreContextModule<
         passive: false,
       });
 
-      // Set initial distance
+      // Match the orientation of the portfolio preview.
+      controls.rotateTo(64 * DEG2RAD, 66 * DEG2RAD, false);
       controls.dollyTo(this.getFitDistance(camera, container), false);
     };
 
@@ -113,7 +120,11 @@ export class CameraModule extends CoreContextModule<
     const polar = (90 - lat) * DEG2RAD;
 
     this.controls.normalizeRotations();
-    this.controls.rotateTo(azimuth, polar, animate);
+    this.controls.rotateTo(
+      nearestAzimuth(this.controls.azimuthAngle, azimuth),
+      polar,
+      animate,
+    );
 
     // Zoom based on country area
     if (area != null) {
@@ -224,12 +235,11 @@ export class CameraModule extends CoreContextModule<
  * Map country area (km²) to camera distance.
  * Log scale: tiny countries → close, large → far.
  */
-const FLYTO_MIN_DISTANCE = 9;
+const FLYTO_MIN_DISTANCE = 62;
 
 export function distanceForArea(areaKm2: number): number {
   const a = Math.max(areaKm2, 1);
   const log = Math.log10(a);
-  // Map log range [0..7.2] to distance [9..15]
   const t = Math.min(log / 7.2, 1);
   return (
     FLYTO_MIN_DISTANCE + t * (CAMERA_INITIAL_DISTANCE - FLYTO_MIN_DISTANCE)

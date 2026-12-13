@@ -1,13 +1,15 @@
 import {
   BufferGeometry,
+  CanvasTexture,
   Color,
   Float32BufferAttribute,
   Group,
   LineBasicMaterial,
   LineSegments,
   Mesh,
-  MeshBasicMaterial,
-  SphereGeometry,
+  SRGBColorSpace,
+  Sprite,
+  SpriteMaterial,
   Vector3,
 } from 'three/webgpu';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
@@ -29,16 +31,13 @@ import type {Feature, MultiLineString, MultiPolygon, Polygon} from 'geojson';
 import type {CountryDataEntry} from '../../types/country.ts';
 import type {GlobeModules} from '../types.ts';
 
-const MARKER_COLOR = new Color(0x8a7a30);
-const MARKER_RADIUS = 0.015;
-
 interface CountryProperties {
   name: string;
 }
 
 const BORDER_RADIUS = COUNTRY_RADIUS + 0.009;
-const BORDER_COLOR = new Color(0x294c61);
-const BORDER_OPACITY = 0.82;
+const BORDER_COLOR = new Color(0x6482b5);
+const BORDER_OPACITY = 0.07;
 
 /**
  * Build a Map<numericISO, cca3> from normalized country metadata.
@@ -135,6 +134,7 @@ export function buildBorderPositions(
 }
 
 export class CountriesFeature extends Object3DFeature<GlobeModules> {
+  private disposeMarker?: () => void;
   private countryGroup = new Group();
   readonly meshMap = new Map<string, Mesh>();
   private isoMap = new Map<string, string>();
@@ -153,6 +153,8 @@ export class CountriesFeature extends Object3DFeature<GlobeModules> {
   }
 
   private clearMeshes() {
+    this.disposeMarker?.();
+    this.disposeMarker = undefined;
     this.countryGroup.traverse((child) => {
       if (child instanceof Mesh || child instanceof LineSegments) {
         child.geometry.dispose();
@@ -209,8 +211,7 @@ export class CountriesFeature extends Object3DFeature<GlobeModules> {
         for (const g of geometries) g.dispose();
       }
 
-      const {material, hoverFactor, selectFactor} =
-        createCountryMaterial(matched);
+      const {material, hoverFactor, selectFactor} = createCountryMaterial();
       const mesh = new Mesh(finalGeometry, material);
       mesh.renderOrder = 1;
       mesh.userData['countryCode'] = cca3;
@@ -240,55 +241,61 @@ export class CountriesFeature extends Object3DFeature<GlobeModules> {
     );
   }
 
-  /**
-   * Set up a single reusable marker that shows on the globe surface when
-   * a country without polygon geometry is selected via the list/table.
-   */
+  /** A single pin that scales with the globe, including for islands too small for the atlas. */
   buildMarkers(countryData: Map<string, CountryDataEntry>) {
     if (!this.hasCtx) return;
-    const ctx = this.ctx;
-
-    // Collect codes that have API data but no mesh
-    const missingCodes = new Set<string>();
-    for (const cca3 of countryData.keys()) {
-      if (!this.meshMap.has(cca3)) missingCodes.add(cca3);
+    this.disposeMarker?.();
+    const {modules, three} = this.ctx;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ink = canvas.getContext('2d')!;
+    function disc(radius: number, fill: string) {
+      ink.beginPath();
+      ink.arc(32, 32, radius, 0, Math.PI * 2);
+      ink.fillStyle = fill;
+      ink.fill();
     }
-    if (missingCodes.size === 0) return;
-
-    // Shared sphere marker — matches selected country color
-    const geometry = new SphereGeometry(MARKER_RADIUS, 32, 32);
-    const material = new MeshBasicMaterial({
-      color: MARKER_COLOR,
-      depthTest: true,
-      depthWrite: true,
-    });
-    const marker = new Mesh(geometry, material);
+    disc(31, '#98ffe1');
+    disc(26, '#07162a');
+    disc(14, '#8bffdb');
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    const marker = new Sprite(
+      new SpriteMaterial({map, depthWrite: false, depthTest: false}),
+    );
     marker.visible = false;
     marker.renderOrder = 5;
     this.countryGroup.add(marker);
+    marker.scale.setScalar(COUNTRY_RADIUS * 0.067);
 
-    const pos = new Vector3();
-    const countryState = ctx.modules.countryState;
-
-    const showMarker = (code: string) => {
-      if (!missingCodes.has(code)) return;
-      const data = countryData.get(code);
-      if (!data) return;
-      lonLatToVec3(data.lon, data.lat, COUNTRY_RADIUS, pos);
-      marker.position.copy(pos);
-      marker.visible = true;
+    // Test the anchor against the horizon as a whole. Per-pixel depth
+    // testing cuts a screen-facing ring in half near the limb.
+    const updateVisibility = () => {
+      const anchor = marker.position;
+      marker.visible = anchor.dot(three.camera.position) > anchor.lengthSq();
     };
-
-    const hideMarker = () => {
+    const hide = () => {
+      three.off('renderbefore', updateVisibility);
       marker.visible = false;
     };
-
-    countryState.on('select', showMarker);
-    countryState.on('deselect', hideMarker);
-
-    console.log(
-      `[CountriesFeature] ${missingCodes.size} countries without polygons — marker ready`,
-    );
+    const show = (code: string) => {
+      hide();
+      const data = countryData.get(code);
+      if (!data) return;
+      lonLatToVec3(data.lon, data.lat, COUNTRY_RADIUS, marker.position);
+      updateVisibility();
+      three.on('renderbefore', updateVisibility);
+    };
+    modules.countryState.on('select', show);
+    modules.countryState.on('deselect', hide);
+    this.disposeMarker = () => {
+      hide();
+      modules.countryState.off('select', show);
+      modules.countryState.off('deselect', hide);
+      this.countryGroup.remove(marker);
+      marker.material.dispose();
+      map.dispose();
+    };
   }
 
   private featureToGeometries(

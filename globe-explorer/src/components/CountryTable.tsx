@@ -290,7 +290,7 @@ export function CountryTable() {
         </Select.Root>
       </div>
 
-      <div className="overflow-x-auto overscroll-x-contain">
+      <div className="panel-scroll overflow-x-auto overscroll-contain rounded-b-[inherit]">
         <div style={{minWidth: tableWidth}}>
           {/* Header */}
           <div
@@ -327,7 +327,7 @@ export function CountryTable() {
           </div>
 
           {/* Virtualized rows */}
-          <div ref={parentRef} className="overflow-y-auto">
+          <div ref={parentRef} className="panel-scroll overflow-y-auto">
             <div
               style={{
                 height: virtualizer.getTotalSize(),

@@ -1,54 +1,54 @@
 import {
+  asin,
+  atan,
   cameraPosition,
   color,
   float,
+  fwidth,
   mix,
-  normalWorld,
+  normalView,
   normalize,
   positionWorld,
-  pow,
+  vec2,
+  vec3,
 } from 'three/tsl';
 import {sunDirUniform} from './sunUniform.ts';
 
-const DEEP_COLOR = color(0x0a2a4a);
-const SHALLOW_COLOR = color(0x1a6a9a);
-const POLE_COLOR = color(0x0e3e6e);
-const DAY_TINT = color(0x3d88b5);
-const TWILIGHT_TINT = color(0x2f6788);
-const GLINT_TINT = color(0xdceeff);
+const direction = normalize(positionWorld);
+const viewDir = normalize(cameraPosition.sub(positionWorld));
+const sunFacing = direction.dot(sunDirUniform);
+const facing = direction.dot(viewDir).clamp(0, 1);
+const geo = vec2(
+  atan(direction.x, direction.z)
+    .div(2 * Math.PI)
+    .add(0.5),
+  asin(direction.y.clamp(-1, 1)).div(Math.PI).add(0.5),
+);
+function graticule() {
+  const lines = geo.mul(vec2(24, 12));
+  const distance = lines.add(0.5).fract().sub(0.5).abs();
+  const pixels = distance.div(fwidth(lines).max(0.00001));
+  return pixels.x
+    .min(pixels.y)
+    .smoothstep(0.0, 1.1)
+    .oneMinus()
+    .mul(facing.smoothstep(0.03, 0.25));
+}
 
 export function createOceanColorNode() {
-  const normalDir = normalize(normalWorld);
-  const ny = normalDir.y;
-  const absNy = ny.abs();
-  const sunDir = normalize(sunDirUniform);
-  const viewDir = normalize(cameraPosition.sub(positionWorld));
-  const sunFacing = normalDir.dot(sunDir);
-  const sunLit = sunFacing.clamp(0, 1);
-  const halfDir = normalize(sunDir.add(viewDir));
-
-  const baseColor = mix(
-    DEEP_COLOR,
-    SHALLOW_COLOR,
-    absNy.oneMinus().mul(float(0.6)),
-  );
-  const polarBlend = mix(
-    baseColor,
-    POLE_COLOR,
-    absNy.smoothstep(float(0.7), float(1.0)),
-  );
-  const daylightLift = sunLit
-    .smoothstep(float(0.05), float(0.88))
-    .mul(float(0.52));
-  const twilightBand = float(1.0)
-    .sub(sunFacing.abs().smoothstep(float(0.035), float(0.16)))
-    .mul(float(0.16));
-  const litColor = mix(polarBlend, DAY_TINT, daylightLift);
-  const glint = pow(normalDir.dot(halfDir).clamp(0, 1), float(80))
-    .mul(sunLit.smoothstep(float(0.2), float(0.95)))
-    .mul(float(0.3));
-  const twilightColor = mix(litColor, TWILIGHT_TINT, twilightBand);
-  const finalColor = mix(twilightColor, GLINT_TINT, glint);
-
-  return finalColor;
+  const radius = float(1).sub(facing.mul(facing)).sqrt();
+  const lift = normalView
+    .dot(vec3(-0.7, 0.75, 0))
+    .add(0.88)
+    .clamp(0.1, 1);
+  const day = sunFacing.smoothstep(-0.12, 0.16);
+  const centre = mix(color(0x111b3e), color(0x12204d), day);
+  const sea = mix(centre, color(0x193878), radius.mul(radius).mul(0.91));
+  const lit = mix(color(0x0e1831), sea, lift);
+  const haze = color(0x2855c5).mul(radius.smoothstep(0.969, 1)).mul(lift);
+  const edge = color(0x79b3ff).mul(radius.smoothstep(0.993, 1)).mul(lift);
+  return lit
+    .add(haze)
+    .add(edge)
+    .add(color(0x5475bd).mul(graticule()).mul(0.16));
 }

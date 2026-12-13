@@ -85,7 +85,7 @@ function GlobeCanvasFallback({theme}: {theme: Theme}) {
       <div
         className={cn(
           'absolute inset-0 flex items-center justify-center text-white',
-          theme === 'dark' ? 'bg-slate-900' : 'bg-slate-800',
+          theme === 'dark' ? 'bg-[#070b18]' : 'bg-[#18284a]',
         )}
       >
         <p className="text-lg">Loading 3D scene...</p>
@@ -106,9 +106,10 @@ function GlobeApp() {
   return (
     <ThemeContext.Provider value={{theme, toggleTheme}}>
       <div
+        data-theme={theme}
         className={cn(
           'relative h-full w-full transition-colors duration-500',
-          theme === 'dark' ? 'bg-slate-900' : 'bg-slate-800',
+          theme === 'dark' ? 'bg-[#070b18]' : 'bg-[#18284a]',
         )}
       >
         <Suspense fallback={<GlobeCanvasFallback theme={theme} />}>

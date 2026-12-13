@@ -88,7 +88,7 @@ describe('CountryList', () => {
 
     const {getByText} = render(<CountryList />);
     const item = getByText('France').closest('button');
-    expect(item?.className).toContain('amber');
+    expect(item?.className).toContain('emerald');
   });
 
   it('calls countryState.select on list item click', async () => {

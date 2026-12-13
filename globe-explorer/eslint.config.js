@@ -1,7 +1,7 @@
 import {tanstackConfig} from '@tanstack/eslint-config';
 
 export default [
-  {ignores: ['dist', 'eslint.config.js']},
+  {ignores: ['dist', 'public/v1', 'eslint.config.js']},
   ...tanstackConfig.map((config) => {
     if (config.languageOptions?.parserOptions?.project) {
       return {

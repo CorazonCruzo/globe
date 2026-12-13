@@ -1,7 +1,19 @@
 import {describe, expect, it} from 'vitest';
-import {CameraModule, getFitDistanceForViewport} from './CameraModule.ts';
+import {CAMERA_FOV, CAMERA_INITIAL_DISTANCE} from '../../lib/constants.ts';
+import {
+  CameraModule,
+  getFitDistanceForViewport,
+  nearestAzimuth,
+} from './CameraModule.ts';
 
 describe('CameraModule', () => {
+  it('travels across the date line without spinning a full turn', () => {
+    const angle = (170 * Math.PI) / 180;
+    expect(nearestAzimuth(angle, -angle)).toBeCloseTo(2 * Math.PI - angle);
+    expect(nearestAzimuth(-angle, angle)).toBeCloseTo(angle - 2 * Math.PI);
+    expect(nearestAzimuth(0.1, 1)).toBe(1);
+  });
+
   it('can be instantiated', () => {
     const module = new CameraModule();
     expect(module).toBeDefined();
@@ -20,11 +32,10 @@ describe('CameraModule', () => {
   });
 
   it('computes a larger fit distance for narrow portrait screens', () => {
-    const desktop = getFitDistanceForViewport(1440, 900, 50);
-    const mobile = getFitDistanceForViewport(390, 844, 50);
+    const desktop = getFitDistanceForViewport(1440, 900, CAMERA_FOV);
+    const mobile = getFitDistanceForViewport(390, 844, CAMERA_FOV);
 
-    expect(desktop).toBeGreaterThanOrEqual(15);
+    expect(desktop).toBeGreaterThanOrEqual(CAMERA_INITIAL_DISTANCE);
     expect(mobile).toBeGreaterThan(desktop);
-    expect(mobile).toBeGreaterThan(20);
   });
 });

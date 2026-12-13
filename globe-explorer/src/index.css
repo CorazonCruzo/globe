@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@source not "../public/v1";
 
 html,
 body,
@@ -15,4 +16,58 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Keep a comfortable drag target around a narrow, inset thumb. */
+.panel-scroll {
+  --thumb: #637996;
+  --thumb-hover: #96b7da;
+  --thumb-active: #80e2cc;
+  color-scheme: dark;
+}
+
+[data-theme='light'] .panel-scroll {
+  --thumb: #899bb2;
+  --thumb-hover: #58718f;
+  --thumb-active: #108473;
+  color-scheme: light;
+}
+
+@media (forced-colors: none) {
+  .panel-scroll::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  .panel-scroll::-webkit-scrollbar-track {
+    margin: 6px;
+  }
+
+  .panel-scroll::-webkit-scrollbar-button,
+  .panel-scroll::-webkit-scrollbar-corner {
+    display: none;
+    background: transparent;
+  }
+
+  .panel-scroll::-webkit-scrollbar-thumb {
+    min-height: 32px;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--thumb) padding-box;
+  }
+
+  .panel-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: var(--thumb-hover);
+  }
+
+  .panel-scroll::-webkit-scrollbar-thumb:active {
+    background-color: var(--thumb-active);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .panel-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: var(--thumb) transparent;
+    }
+  }
 }
